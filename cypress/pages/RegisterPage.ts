@@ -22,9 +22,6 @@ export class RegisterPage {
   get registrationSuccessMessage() {
     return cy.contains('Registration is successful')
   }
-  get registrationErrorMessage() {
-    return cy.contains('Username already exists')
-  }
 
   register(user: BuggyUser): void {
     this.usernameField.type(user.user)

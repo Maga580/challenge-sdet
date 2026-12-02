@@ -1,8 +1,10 @@
+import { HomePage } from '../../pages/HomePage'
 import { NavBarPage } from '../../pages/NavBarPage'
 import { RegisterPage } from '../../pages/RegisterPage'
 import { getTokenViaApi } from '../../support/buggyCars/buggyAuth'
 import { createBuggyUser } from '../../support/buggyCars/buggyUser'
 
+const homePage = new HomePage()
 const navBarPage = new NavBarPage()
 const registerPage = new RegisterPage()
 
@@ -11,7 +13,7 @@ describe('Buggy Cars Registration', () => {
     const user = createBuggyUser()
     cy.intercept('POST', '**/users').as('register')
 
-    cy.visit('/')
+    homePage.visit()
     navBarPage.registerButton.click()
     registerPage.register(user)
 

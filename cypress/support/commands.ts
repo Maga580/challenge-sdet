@@ -1,3 +1,4 @@
+import { HomePage } from '../pages/HomePage'
 import { ModelPage } from '../pages/ModelPage'
 import {
   createBuggyUserViaApi,
@@ -6,6 +7,7 @@ import {
 } from './buggyCars/buggyAuth'
 import type { BuggyUser } from './buggyCars/buggyUser'
 
+const homePage = new HomePage()
 const modelPage = new ModelPage()
 
 interface ModelSummary {
@@ -62,7 +64,7 @@ declare global {
 Cypress.Commands.add('loginAsNewUser', () => {
   return createBuggyUserViaApi().then((user) => {
     loginViaApi(user)
-    cy.visit('/')
+    homePage.visit()
     return cy.wrap(user, { log: false })
   })
 })

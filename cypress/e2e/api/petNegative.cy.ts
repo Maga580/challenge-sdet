@@ -2,38 +2,41 @@ import {
   createPetWithInvalidPayload,
   deletePet,
   getPetById,
-  getPetByInvalidId,
   getPetByInvalidStatus,
   type InvalidPetPayload,
 } from '../../support/petstoreApi/petApi'
 import { createPetData } from '../../support/petstoreApi/petData'
-import { apiResponseSchema } from '../../support/petstoreApi/petSchemas'
+import {
+  invalidPetIdSchema,
+  invalidPetInputSchema,
+  petNotFoundSchema,
+} from '../../support/petstoreApi/petSchemas'
+
+// A fresh id that was never created (timestamp-based, see createPetData).
+const nonExistentId = () => createPetData('available').id
 
 describe('Petstore negative pet cases', () => {
   describe('GET /pet/{petId}', () => {
-    const nonExistentId = () => createPetData('available').id
     it('returns 404 for a non-existent id', () => {
       getPetById(nonExistentId()).then((response) => {
         expect(response.status).to.eq(404)
-        const parsed = apiResponseSchema.parse(response.body)
-        expect(parsed.message).to.be.a('string').and.not.be.empty
+        petNotFoundSchema.parse(response.body)
       })
     })
 
     it('returns 404 for an invalid id format (Swagger: 400)', () => {
-      getPetByInvalidId('not-an-id').then((response) => {
+      getPetById('not-an-id').then((response) => {
         expect(response.status).to.eq(404)
-        const parsed = apiResponseSchema.parse(response.body)
-        expect(parsed.message).to.be.a('string').and.not.be.empty
+        invalidPetIdSchema.parse(response.body)
       })
     })
   })
 
   describe('DELETE /pet/{petId}', () => {
-    it('returns 404 for a non-existent id', () => {
-      const nonExistentId = () => createPetData('available').id
+    it('returns 404 with an empty body for a non-existent id', () => {
       deletePet(nonExistentId()).then((response) => {
         expect(response.status).to.eq(404)
+        expect(response.body).to.be.empty
       })
     })
   })
@@ -47,8 +50,7 @@ describe('Petstore negative pet cases', () => {
 
       createPetWithInvalidPayload(invalidPet).then((response) => {
         expect(response.status).to.eq(500)
-        const parsed = apiResponseSchema.parse(response.body)
-        expect(parsed.message).to.be.a('string').and.not.be.empty
+        invalidPetInputSchema.parse(response.body)
       })
     })
   })

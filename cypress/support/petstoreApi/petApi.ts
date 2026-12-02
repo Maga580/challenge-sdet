@@ -22,15 +22,19 @@ export function createPetWithInvalidPayload(body: InvalidPetPayload) {
   })
 }
 
-export function getPetById(id: number) {
-  return cy.request({
-    method: 'GET',
-    url: `${getBaseUrl()}/pet/${id}`,
-    failOnStatusCode: false,
+/**
+ * Test setup: creates a pet through the API so a test can start from an
+ * existing pet. Fails with a setup-specific message, so a broken precondition
+ * is not mistaken for a failure of the step under test.
+ */
+export function seedPet(pet: Pet) {
+  return createPet(pet).then(({ status }) => {
+    expect(status, `setup: create pet ${pet.id}`).to.eq(200)
   })
 }
 
-export function getPetByInvalidId(id: string) {
+/** Accepts a string so negative tests can send a malformed id. */
+export function getPetById(id: number | string) {
   return cy.request({
     method: 'GET',
     url: `${getBaseUrl()}/pet/${id}`,
@@ -56,7 +60,7 @@ export function updatePet(pet: Pet) {
   })
 }
 
-export function deletePet(id: string | number) {
+export function deletePet(id: number) {
   return cy.request({
     method: 'DELETE',
     url: `${getBaseUrl()}/pet/${id}`,

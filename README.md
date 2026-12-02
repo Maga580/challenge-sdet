@@ -74,7 +74,12 @@ cypress/
 
 **Plain API helpers (API suite and test data).** Petstore requests (`petApi.ts`) and data factories are plain functions: they are imported explicitly by the specs that need them, which keeps the API suite independent from UI concerns.
 
-**Contract validation with Zod.** Every Petstore response is parsed with a schema (`petSchemas.ts`) in addition to checking the status code and the relevant fields. The `Pet` type is inferred from the same schema, so payloads and validation stay in sync.
+**Contract validation with Zod.** Every Petstore response with a body is parsed with a schema (`petSchemas.ts`) in addition to checking the status code. The `Pet` type is inferred from the same schema, so payloads and validation stay in sync.
+
+- All schemas are **strict** (`z.strictObject`): an unexpected property fails the test instead of being silently dropped.
+- The error envelope (`ApiResponse`) requires `code`, `type` and a non-empty `message`.
+- Each error case has its own schema with the exact values it must return, e.g. `petNotFoundSchema` pins `{ code: 1, type: "error", message: "Pet not found" }`. A different error, or a changed message, breaks the contract.
+- The DELETE response is checked to echo the deleted id (`petDeletedSchema(id)`), and the DELETE of a missing pet is checked to return an empty body.
 
 ### Selectors
 
@@ -92,8 +97,8 @@ There are no fixed waits. Cypress waits on intercepted requests (`cy.wait('@subm
 
 ## Technical decisions and trade-offs
 
-- **Test isolation on shared public environments.** Petstore ids are generated from a timestamp plus a random suffix, and the lifecycle test deletes its pet in `afterEach` even if a step fails. Every Buggy Cars test registers its own user, so specs run alone and in any order.
-- **One lifecycle test.** Create → read → update → delete → 404 is one sequential scenario, because each step depends on the previous one and it keeps traffic to the shared service low. The trade-off is that a failure in an early step hides the later ones.
+- **Test isolation on shared public environments.** Petstore ids are generated from a timestamp plus a random suffix, and each lifecycle test deletes its pet in `afterEach` even if it fails. Every Buggy Cars test registers its own user, so specs run alone and in any order.
+- **One test per lifecycle step.** Create, read, update, delete and read-after-delete are separate tests. Each one creates the pet it needs through the API (`seedPet`) instead of relying on the previous test, so a failure in one step is reported alone and does not hide the others. Setup assertions are labelled `setup: …`, so a broken precondition is not mistaken for a failure of the step under test. The cost is a few extra requests to the shared service.
 - **API login for non-login specs.** Vote and logout log in through the API and `cy.session`, since the login form is not what they test. Login itself is tested through the UI in `login.cy.ts`.
 - **Voting on the least-commented model.** The most popular model (Diablo) accepts the vote but silently drops the comment (BUG-01 in [BUGS.md](BUGS.md)). Voting there would make the test fail for a reason unrelated to the flow under test, so `cy.openLeastCommentedModel()` picks a model from the last page of the ranking through the API. The vote count is asserted as "at least +1" because other users can vote concurrently; the unique comment proves the vote is ours.
 - **Empty login fields.** The form uses native `required` validation, so the app shows no message of its own. The tests assert the field is `:invalid`, that the browser's `validationMessage` is present, and that no login request was sent. The message text is not compared because it depends on browser and locale.
@@ -143,7 +148,6 @@ What I would test next, and at which level. The guiding rule: push each check to
 ## Future improvements
 
 - Run against a controlled environment (a local Petstore container, seeded Buggy Cars data) to remove public-service variability.
-- Split the lifecycle into granular tests with their own API setup, once the environment allows it.
 - Add API-level tests for Buggy Cars (voting rules, profile validation) and contract tests for its endpoints.
 - Cross-browser runs in CI and historical reporting (Allure).
 - Accessibility checks (axe) on the main pages.
